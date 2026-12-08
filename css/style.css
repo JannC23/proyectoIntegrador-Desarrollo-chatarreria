@@ -64,3 +64,8 @@ a { text-underline-offset:3px; }
 .info-contacto .icono-tarjeta { flex:none; }
 .info-contacto strong { display:block; color:var(--verde-oscuro); }
 .toast { border-radius:14px; }
+.formulario-precio .campo-precio { width:min(100%,190px); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline:3px solid #103d30;
+  outline-offset:2px;
+}

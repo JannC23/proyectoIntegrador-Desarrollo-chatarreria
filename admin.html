@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Panel privado de administración de precios y métricas de la chatarrería.">
+  <title>Administración | Chatarrería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/bootstrap.min.css"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/actividad2.css">
+</head>
+<body class="d-flex flex-column min-vh-100" data-page-title="page.admin">
+<nav class="navbar navbar-expand-lg navbar-proyecto sticky-top" aria-label="Navegación principal"><div class="container">
+  <a class="navbar-brand marca-proyecto" href="index.html" aria-label="Chatarrería: volver al inicio"><img class="logo-cabecera" src="img/logo-chatarreria.png" width="413" height="137" alt="Chatarrería. Más control para reciclar mejor."></a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú" data-i18n-aria-label="nav.openMenu"><span class="navbar-toggler-icon"></span></button>
+  <div class="collapse navbar-collapse" id="menuPrincipal"><ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+    <li class="nav-item"><a class="nav-link" href="index.html" data-i18n="nav.home">Inicio</a></li><li class="nav-item"><a class="nav-link" href="precios.html" data-i18n="nav.prices">Precios</a></li><li class="nav-item"><a class="nav-link" href="nosotros.html" data-i18n="nav.about">Nosotros</a></li><li class="nav-item"><a class="nav-link" href="objetivos.html" data-i18n="nav.goals">Objetivos</a></li><li class="nav-item"><a class="nav-link" href="avances.html" data-i18n="nav.progress">Avances</a></li><li class="nav-item"><a class="nav-link" href="contacto.html" data-i18n="nav.contact">Contacto</a></li>
+  </ul><div class="accesos d-flex flex-wrap gap-2 align-items-center"><span id="saludoUsuario" class="fw-semibold d-none"></span><a id="enlaceIngreso" class="btn btn-outline-success btn-sm" href="login.html" data-i18n="nav.login">Iniciar sesión</a><a id="enlaceRegistro" class="btn btn-outline-success btn-sm" href="registro.html" data-i18n="nav.register">Registro</a><a id="enlaceAdmin" class="btn btn-outline-success btn-sm d-none" href="admin.html" data-i18n="nav.admin">Administración</a><button id="cerrarSesion" type="button" class="btn btn-outline-success btn-sm d-none" data-i18n="nav.logout">Cerrar sesión</button><button id="cambiarIdioma" type="button" class="btn btn-outline-secondary btn-sm" aria-label="Cambiar idioma a inglés">ES</button></div></div>
+</div></nav>
+<main class="flex-grow-1"><section class="cabecera-interior"><div class="container"><h1 data-i18n="admin.title">Administración</h1><p>Actualiza tarifas y consulta la actividad de la plataforma.</p></div></section>
+<section class="seccion"><div class="container">
+  <p id="estadoAdmin" role="status" aria-live="polite"></p>
+  <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
+    <div class="col"><article class="tarjeta-elevada p-4"><h2 class="h6" data-i18n="admin.users">Usuarios registrados</h2><p id="totalUsuarios" class="display-6 mb-0">—</p></article></div>
+    <div class="col"><article class="tarjeta-elevada p-4"><h2 class="h6" data-i18n="admin.quotes">Cotizaciones realizadas</h2><p id="totalCotizaciones" class="display-6 mb-0">—</p></article></div>
+    <div class="col"><article class="tarjeta-elevada p-4"><h2 class="h6" data-i18n="admin.kilos">Kilos cotizados</h2><p id="kilosCotizados" class="display-6 mb-0">—</p></article></div>
+  </div>
+  <h2 class="seccion-titulo h3 mb-3" data-i18n="admin.materials">Precios de materiales</h2>
+  <div class="panel-blanco p-3 p-md-4 mb-5"><div class="table-responsive"><table class="table table-bordered align-middle tabla-precios mb-0"><caption class="visually-hidden">Editar los precios de materiales</caption><thead><tr><th scope="col">Material</th><th scope="col">Precio actual por kg</th><th scope="col">Editar valor</th></tr></thead><tbody id="filasAdminMateriales"></tbody></table></div></div>
+  <h2 class="seccion-titulo h3 mb-3" data-i18n="admin.byMaterial">Kilos cotizados por material</h2>
+  <div class="panel-blanco p-3 p-md-4"><div class="table-responsive"><table class="table table-bordered align-middle tabla-precios mb-0"><caption class="visually-hidden">Kilos cotizados agrupados por material</caption><thead><tr><th scope="col">Material</th><th scope="col">Kilos</th></tr></thead><tbody id="filasKilosMaterial"></tbody></table></div></div>
+</div></section></main>
+<footer class="pie mt-auto"><div class="container"><strong>Chatarrería · Proyecto Integrador I</strong><div class="eslogan-footer">Más control para reciclar mejor.</div></div></footer>
+<script defer src="js/bootstrap.bundle.min.js"></script><script defer src="js/main.js"></script><script defer src="js/config.js"></script><script defer src="js/i18n.js"></script><script defer src="js/app.js"></script>
+</body>
+</html>
