@@ -19,7 +19,7 @@ Regla de oro: **todo lo más sencillo posible**, que lo podamos explicar en la s
 
 ## 3. Decisiones ya tomadas (no cambiar sin avisar)
 
-- **Backend propio** en Java 21 puro, igual que el ejemplo de las clases de Desarrollo II (sin frameworks ni librerías). Lo hace Cristhian (Bloques 1 y 3) y **ya está listo** en la rama `feature/backend-api`.
+- **Backend propio** en Java 21 puro, igual que el ejemplo de las clases de Desarrollo II (sin frameworks ni librerías). Lo hace Cristhian (Bloques 1 y 3) y **ya está listo** en `main` (se hizo en la rama `cristhian-backend` y se unió con el PR #5).
 - **Una sola API externa: precios internacionales de metales** (API Ninjas, cobre y aluminio). Sirve para las dos materias: Proyecto Integrador pide integrar una API externa y Desarrollo II pide explicar qué hacer si falla.
 - Como no existe una API con precios de chatarra en Colombia, la chatarrería paga **un porcentaje del precio internacional**: por ejemplo, el 60 % para el cobre. Así el precio del cobre y del aluminio se actualiza solo cada día. Los materiales sin referencia (hierro, cartón, PET) los pone el admin a mano. Está explicado en el contrato, sección 2.
 - Hay 2 roles: **ADMIN** y **CLIENTE**.
