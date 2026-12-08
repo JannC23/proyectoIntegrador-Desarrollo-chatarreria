@@ -4,7 +4,7 @@
 
 Primero lean **[`docs/CONTRATO_API.md`](CONTRATO_API.md)**: ahí están la tecnología (Java 21 puro + Gradle + JUnit 5, **igual que el proyecto `Delivery` de las clases 5 a 8**), los endpoints, las reglas de negocio y las variables de entorno.
 
-El backend vive en `backend/` y **ya está funcionando** en la rama `feature/backend-api`. Las clases son las mismas piezas del ejemplo de clase: `ReglasNegocio` (≈ `DeliveryCostCalculator`), `ChatarreriaService` (≈ `DeliveryService`), `ChatarreriaHttpServer` (≈ `DeliveryHttpServer`) y `ChatarreriaApp` (≈ `DeliveryApp`). Las pruebas van en `backend/src/test/java`.
+El backend vive en `backend/` y **ya está funcionando** en `main` (se hizo en la rama `cristhian-backend` y se unió con el PR #5). Las clases son las mismas piezas del ejemplo de clase: `ReglasNegocio` (≈ `DeliveryCostCalculator`), `ChatarreriaService` (≈ `DeliveryService`), `ChatarreriaHttpServer` (≈ `DeliveryHttpServer`) y `ChatarreriaApp` (≈ `DeliveryApp`). Las pruebas van en `backend/src/test/java`.
 
 ## Tareas
 
@@ -26,7 +26,7 @@ El backend vive en `backend/` y **ya está funcionando** en la rama `feature/bac
 
 ## Lo que necesitan de nosotros
 
-- Estructura `backend/` con `gradlew` → ya está en la rama `feature/backend-api`.
+- Estructura `backend/` con `gradlew` → ya está en `main`.
 - Endpoints y variables de entorno → ya están en el contrato.
 - Si un test descubre un error, abran un *issue* o avísenle a Cristhian.
 
