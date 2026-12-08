@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Proyecto académico de sistema web para la gestión de chatarrerías y materiales reciclables.">
+  <meta name="description" content="Contacta al equipo del proyecto Chatarrería para enviar preguntas y sugerencias sobre el sistema de reciclaje.">
   <title>Contacto | Chatarrería</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,51 +12,56 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/actividad2.css">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100" data-page-title="page.contact">
 <nav class="navbar navbar-expand-lg navbar-proyecto sticky-top" aria-label="Navegación principal">
   <div class="container">
     <a class="navbar-brand marca-proyecto" href="index.html" aria-label="Chatarrería: volver al inicio"><img class="logo-cabecera" src="img/logo-chatarreria.png" width="413" height="137" alt="Chatarrería. Más control para reciclar mejor."></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú"><span class="navbar-toggler-icon"></span></button>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú" data-i18n-aria-label="nav.openMenu"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="menuPrincipal">
       <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
-        <li class="nav-item"><a class="nav-link " href="index.html">Inicio</a></li>
-        <li class="nav-item"><a class="nav-link" href="index.html#precios">Precios</a></li>
-        <li class="nav-item"><a class="nav-link " href="nosotros.html">Nosotros</a></li>
-        <li class="nav-item"><a class="nav-link " href="objetivos.html">Objetivos</a></li>
-        <li class="nav-item"><a class="nav-link " href="avances.html">Avances</a></li>
-        <li class="nav-item"><a class="nav-link active" href="contacto.html" aria-current="page">Contacto</a></li>
+        <li class="nav-item"><a class="nav-link" href="index.html" data-i18n="nav.home">Inicio</a></li>
+        <li class="nav-item"><a class="nav-link" href="precios.html" data-i18n="nav.prices">Precios</a></li>
+        <li class="nav-item"><a class="nav-link" href="nosotros.html" data-i18n="nav.about">Nosotros</a></li>
+        <li class="nav-item"><a class="nav-link" href="objetivos.html" data-i18n="nav.goals">Objetivos</a></li>
+        <li class="nav-item"><a class="nav-link" href="avances.html" data-i18n="nav.progress">Avances</a></li>
+        <li class="nav-item"><a class="nav-link active" href="contacto.html" aria-current="page" data-i18n="nav.contact">Contacto</a></li>
       </ul>
-      <div class="btn-group accesos" role="group" aria-label="Opciones de acceso en desarrollo">
-        <button type="button" class="btn btn-outline-success" disabled title="Acceso por desarrollar">Cliente</button>
-        <button type="button" class="btn btn-outline-success" disabled title="Acceso por desarrollar">Negocio</button>
+      <div class="accesos d-flex flex-wrap gap-2 align-items-center" role="group" aria-label="Acceso y preferencias">
+        <span id="saludoUsuario" class="fw-semibold d-none"></span>
+        <a id="enlaceIngreso" class="btn btn-outline-success btn-sm" href="login.html" data-i18n="nav.login">Iniciar sesión</a>
+        <a id="enlaceRegistro" class="btn btn-outline-success btn-sm" href="registro.html" data-i18n="nav.register">Registro</a>
+        <a id="enlaceCotizaciones" class="btn btn-outline-success btn-sm d-none" href="mis-cotizaciones.html" data-i18n="nav.myQuotes">Mis cotizaciones</a>
+        <a id="enlaceAdmin" class="btn btn-outline-success btn-sm d-none" href="admin.html" data-i18n="nav.admin">Administración</a>
+        <button id="cerrarSesion" type="button" class="btn btn-outline-success btn-sm d-none" data-i18n="nav.logout">Cerrar sesión</button>
+        <button id="cambiarIdioma" type="button" class="btn btn-outline-secondary btn-sm" aria-label="Cambiar idioma a inglés">ES</button>
       </div>
     </div>
   </div>
 </nav>
 <main class="flex-grow-1">
-<section class="cabecera-interior"><div class="container"><h1>Contacto</h1><p>¿Tienes preguntas o sugerencias sobre el proyecto? Escríbenos y el equipo revisará tu mensaje.</p></div></section>
+<section class="cabecera-interior"><div class="container"><h1 data-i18n="contact.title">Contacto</h1><p data-i18n="contact.description">¿Tienes preguntas o sugerencias sobre el proyecto? Escríbenos y el equipo revisará tu mensaje.</p></div></section>
 <section class="seccion"><div class="container"><div class="row g-4">
   <div class="col-lg-7">
     <div class="panel-blanco p-4 p-lg-5">
       <h2 class="h3 fw-bold titulo-form mb-4">Envíanos un mensaje</h2>
       <form id="formContacto" novalidate>
         <div class="mb-3">
-          <label for="nombre" class="form-label fw-semibold">Nombre</label>
-          <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Tu nombre completo" autocomplete="name" maxlength="60" required>
+          <label for="nombre" class="form-label fw-semibold" data-i18n="contact.name">Nombre</label>
+          <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Tu nombre completo" data-i18n-placeholder="contact.namePlaceholder" autocomplete="name" maxlength="60" required>
           <div class="invalid-feedback"></div>
         </div>
         <div class="mb-3">
-          <label for="correo" class="form-label fw-semibold">Correo electrónico</label>
-          <input type="email" class="form-control" id="correo" name="correo" placeholder="nombre@correo.com" autocomplete="email" maxlength="80" required>
+          <label for="correo" class="form-label fw-semibold" data-i18n="contact.email">Correo electrónico</label>
+          <input type="email" class="form-control" id="correo" name="correo" placeholder="nombre@correo.com" data-i18n-placeholder="contact.emailPlaceholder" autocomplete="email" maxlength="80" required>
           <div class="invalid-feedback"></div>
         </div>
         <div class="mb-3">
-          <label for="mensaje" class="form-label fw-semibold">Mensaje</label>
-          <textarea class="form-control" id="mensaje" name="mensaje" rows="5" placeholder="Cuéntanos tu duda o sugerencia" maxlength="500" required></textarea>
+          <label for="mensaje" class="form-label fw-semibold" data-i18n="contact.message">Mensaje</label>
+          <textarea class="form-control" id="mensaje" name="mensaje" rows="5" placeholder="Cuéntanos tu duda o sugerencia" data-i18n-placeholder="contact.messagePlaceholder" maxlength="500" required></textarea>
           <div class="invalid-feedback"></div>
           <div class="contador-mensaje" aria-live="polite"><span id="contadorMensaje">0</span>/500</div>
         </div>
-        <button type="submit" class="btn btn-verde px-4 py-2" id="btnEnviar">Enviar mensaje</button>
+        <button type="submit" class="btn btn-verde px-4 py-2" id="btnEnviar" data-i18n="contact.send">Enviar mensaje</button>
       </form>
     </div>
   </div>
@@ -77,12 +82,15 @@
   <div id="toastContacto" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
     <div class="d-flex">
       <div class="toast-body" id="toastTexto"></div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar" data-i18n-aria-label="toast.close"></button>
     </div>
   </div>
 </div>
 <footer class="pie mt-auto"><div class="container"><div class="row gy-3 align-items-center"><div class="col-lg-6"><strong>Chatarrería · Proyecto Integrador I</strong><div class="eslogan-footer">Más control para reciclar mejor.</div><p class="mb-0 mt-2 small">Universidad del Valle · Sede Tuluá<br>Cristhian David Zuluaga · Jann Carlo Martínez · Samuel Agudelo Sosa · Juan Manuel Gómez</p></div><div class="col-lg-6 text-lg-end small">© <span class="anio-actual">2026</span> · Proyecto académico<br>Diseño adaptable con Bootstrap</div></div></div></footer>
-<script src="js/bootstrap.bundle.min.js"></script>
-<script src="js/main.js"></script>
+<script defer src="js/bootstrap.bundle.min.js"></script>
+<script defer src="js/main.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/i18n.js"></script>
+<script defer src="js/app.js"></script>
 </body>
 </html>
