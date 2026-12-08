@@ -1,0 +1,12 @@
+# Archivos que genera Gradle
+.gradle/
+build/
+bin/
+
+# Datos y secretos locales (NO subir)
+data/
+.env
+
+# Editores
+.idea/
+.vscode/
