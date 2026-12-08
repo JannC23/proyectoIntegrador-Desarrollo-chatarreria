@@ -14,7 +14,9 @@ document.addEventListener("DOMContentLoaded", () => {
     botonDetalles.addEventListener("click", () => {
       const estaOculto = detalles.classList.contains("d-none");
       detalles.classList.toggle("d-none");
-      botonDetalles.textContent = estaOculto ? "Ocultar detalles" : "Mostrar detalles";
+      botonDetalles.textContent = window.chatarreriaI18n
+        ? window.chatarreriaI18n.t(estaOculto ? "progress.hide" : "progress.show")
+        : estaOculto ? "Ocultar detalles" : "Mostrar detalles";
       botonDetalles.setAttribute("aria-expanded", String(estaOculto));
     });
   }
@@ -24,14 +26,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (formulario) {
     const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const regexNombre = /^[\p{L}][\p{L}\s'.-]*$/u;
+    const traducir = (clave, respaldo) => window.chatarreriaI18n
+      ? window.chatarreriaI18n.t(clave)
+      : respaldo;
 
     // Cada campo tiene una función que devuelve el error ("" = válido).
     const reglas = {
-      nombre: (v) => v.length < 3 ? "Escribe tu nombre (mínimo 3 caracteres)."
-        : !regexNombre.test(v) ? "El nombre solo puede tener letras y espacios." : "",
-      correo: (v) => v === "" ? "Escribe tu correo electrónico."
-        : !regexCorreo.test(v) ? "Escribe un correo válido, por ejemplo nombre@correo.com." : "",
-      mensaje: (v) => v.length < 10 ? "El mensaje debe tener al menos 10 caracteres." : ""
+      nombre: (v) => v.length < 3 ? traducir("contact.nameRequired", "Escribe tu nombre (mínimo 3 caracteres).")
+        : !regexNombre.test(v) ? traducir("contact.nameFormat", "El nombre solo puede tener letras y espacios.") : "",
+      correo: (v) => v === "" ? traducir("contact.emailRequired", "Escribe tu correo electrónico.")
+        : !regexCorreo.test(v) ? traducir("contact.emailFormat", "Escribe un correo válido, por ejemplo nombre@correo.com.") : "",
+      mensaje: (v) => v.length < 10 ? traducir("contact.messageMin", "El mensaje debe tener al menos 10 caracteres.") : ""
     };
 
     // Valida un campo y pinta el estado (verde/rojo + texto de error).
@@ -66,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const nombre = formulario.elements["nombre"].value.trim().split(" ")[0];
       document.getElementById("toastTexto").textContent =
-        `¡Gracias, ${nombre}! Recibimos tu mensaje (envío simulado).`;
+        traducir("contact.thanks", "¡Gracias, {name}! Recibimos tu mensaje (envío simulado).").replace("{name}", nombre);
       bootstrap.Toast.getOrCreateInstance(document.getElementById("toastContacto")).show();
       formulario.reset();
       campos.forEach((c) => c.classList.remove("is-valid", "is-invalid"));
