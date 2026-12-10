@@ -1,6 +1,7 @@
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +29,19 @@ final class ChatarreriaService {
                     Map<String, Double> kilosPorMaterial) {
     }
 
+    record RenglonSolicitud(Integer materialId, Double kilos) {
+    }
+
+    record CotizacionEstimada(MaterialConPrecio material, double kilos, long totalCop) {
+    }
+
+    record Estimacion(List<CotizacionEstimada> renglones, long totalCop) {
+    }
+
+    record ResumenOperaciones(int totalOperaciones, long totalComprasCop, long totalVentasCop,
+                              double kilosOperados) {
+    }
+
     ChatarreriaService(Almacen almacen, PreciosExternos preciosExternos) {
         this.almacen = almacen;
         this.preciosExternos = preciosExternos;
@@ -53,7 +67,7 @@ final class ChatarreriaService {
     }
 
     /** Solo el admin (lo revisa el servidor). Cambia el precio manual y, si tiene referencia, el porcentaje. */
-    MaterialConPrecio editarMaterial(Integer id, Integer porcentajePago, Long precioManualKg) {
+    MaterialConPrecio editarMaterial(Integer id, Integer porcentajePago, Long precioManualKg, Long precioVentaKg) {
         Material material = buscarMaterial(id);
         ReglasNegocio.validarPrecioManual(precioManualKg); // R1
         int porcentaje = 0;
@@ -61,21 +75,83 @@ final class ChatarreriaService {
             ReglasNegocio.validarPorcentaje(porcentajePago); // R3
             porcentaje = porcentajePago;
         }
+        if (precioVentaKg != null) {
+            ReglasNegocio.validarPrecioVenta(precioVentaKg);
+        }
         Material editado = new Material(material.id(), material.nombre(), material.categoria(),
-                material.referencia(), porcentaje, precioManualKg, ahora());
+                material.referencia(), porcentaje, precioManualKg,
+                precioVentaKg == null ? material.precioVentaKg() : precioVentaKg, ahora());
         almacen.actualizarMaterial(editado);
         log.info("Material editado: " + editado.nombre() + " (id=" + editado.id() + ")");
         return conPrecio(editado);
     }
 
-    CotizacionDetalle cotizar(Usuario usuario, Integer materialId, Double kilos) {
-        ReglasNegocio.validarKilos(kilos); // R2
-        Material material = buscarMaterial(materialId);
-        long precioKg = conPrecio(material).precioKg();
-        long total = ReglasNegocio.calcularTotal(precioKg, kilos);
-        Cotizacion cotizacion = almacen.agregarCotizacion(usuario.id(), material.id(), kilos, precioKg, total, ahora());
-        log.info("Cotización id=" + cotizacion.id() + ": " + kilos + " kg de " + material.nombre() + " = " + total + " COP");
-        return detalle(cotizacion);
+    Estimacion estimar(List<RenglonSolicitud> solicitud) {
+        if (solicitud == null || solicitud.isEmpty()) {
+            throw ErrorNegocio.datoInvalido("Agrega al menos un material a la cotización");
+        }
+        List<CotizacionEstimada> renglones = new ArrayList<>();
+        long total = 0;
+        for (RenglonSolicitud renglon : solicitud) {
+            ReglasNegocio.validarKilos(renglon.kilos()); // R2: aplica a cada material
+            MaterialConPrecio precio = conPrecio(buscarMaterial(renglon.materialId()));
+            long totalRenglon = ReglasNegocio.calcularTotal(precio.precioKg(), renglon.kilos());
+            renglones.add(new CotizacionEstimada(precio, renglon.kilos(), totalRenglon));
+            total = Math.addExact(total, totalRenglon);
+        }
+        return new Estimacion(List.copyOf(renglones), total);
+    }
+
+    Operacion crearOperacion(Usuario usuario, String tipo, List<RenglonSolicitud> solicitud) {
+        if (usuario == null || !usuario.esPersonal()) {
+            throw ErrorNegocio.sinPermiso("Solo el personal puede registrar operaciones");
+        }
+        if (!"COMPRA".equals(tipo) && !"VENTA".equals(tipo)) {
+            throw ErrorNegocio.datoInvalido("El tipo debe ser COMPRA o VENTA");
+        }
+        if (solicitud == null || solicitud.isEmpty()) {
+            throw ErrorNegocio.datoInvalido("Agrega al menos un material a la operación");
+        }
+        List<OperacionDetalle> detalles = new ArrayList<>();
+        long total = 0;
+        for (RenglonSolicitud renglon : solicitud) {
+            ReglasNegocio.validarKilos(renglon.kilos());
+            Material material = buscarMaterial(renglon.materialId());
+            long precioKg;
+            if ("COMPRA".equals(tipo)) {
+                precioKg = conPrecio(material).precioKg();
+            } else {
+                if (material.precioVentaKg() == null) {
+                    throw ErrorNegocio.datoInvalido("El material " + material.nombre()
+                            + " no tiene un precio de venta configurado");
+                }
+                precioKg = material.precioVentaKg();
+            }
+            long totalRenglon = ReglasNegocio.calcularTotal(precioKg, renglon.kilos());
+            detalles.add(new OperacionDetalle(material.id(), renglon.kilos(), precioKg, totalRenglon));
+            total = Math.addExact(total, totalRenglon);
+        }
+        Operacion operacion = almacen.agregarOperacion(usuario.id(), tipo, total, detalles, ahora());
+        log.info("Operación id=" + operacion.id() + " tipo=" + tipo + " total=" + total + " COP");
+        return operacion;
+    }
+
+    List<Operacion> listarOperaciones() {
+        return almacen.operaciones().stream()
+                .sorted(Comparator.comparingInt(Operacion::id).reversed())
+                .toList();
+    }
+
+    ResumenOperaciones resumenOperaciones() {
+        long compras = 0;
+        long ventas = 0;
+        double kilos = 0;
+        for (Operacion operacion : almacen.operaciones()) {
+            if ("COMPRA".equals(operacion.tipo())) compras += operacion.totalCop();
+            if ("VENTA".equals(operacion.tipo())) ventas += operacion.totalCop();
+            for (OperacionDetalle renglon : operacion.renglones()) kilos += renglon.kilos();
+        }
+        return new ResumenOperaciones(almacen.operaciones().size(), compras, ventas, redondear(kilos));
     }
 
     /** El admin ve todas las cotizaciones; el cliente solo las suyas. Las más recientes primero. */
