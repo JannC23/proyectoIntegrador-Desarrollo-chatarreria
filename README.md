@@ -9,19 +9,20 @@ Quien vende chatarra o material reciclable normalmente no sabe cuánto le van a 
 - muestra el **precio actual por kg** de cada material;
 - calcula los precios de cobre, bronce y aluminio a partir del **precio internacional del metal** (API externa), así que se actualizan solos;
 - deja **cotizar** antes de ir: material + kilos → total en pesos;
-- le da al administrador un **panel** para ajustar precios y ver métricas (usuarios, cotizaciones, kilos).
+- le da al administrador un **panel** para ajustar precios, crear vendedores y ver métricas (operaciones, compras, ventas, kilos).
 
 ## 2. Estructura
 
 ```
 /            → frontend: HTML + CSS + JS con Bootstrap 5.3.8 (index.html, precios, contacto...)
 /backend     → API REST en Java 21 puro: HttpServer de Java, sin librerías (Gradle + JUnit 5)
-/docs        → documentación (contrato de la API, decisiones de diseño, tareas del equipo)
+/docs        → documentación (contrato de la API, decisiones de diseño, Desarrollo II)
 ```
 
 Documentos importantes:
 - [docs/CONTRATO_API.md](docs/CONTRATO_API.md): endpoints, reglas de negocio y variables de entorno.
 - [docs/DECISIONES_DISENO.md](docs/DECISIONES_DISENO.md): responsabilidades, riesgos, decisión priorizada y escenario de fallo.
+- [docs/desarrollo-software-ii/CD.md](docs/desarrollo-software-ii/CD.md): flujo de entrega continua y manejo de secretos.
 
 ## 3. Configurar
 
@@ -31,7 +32,7 @@ Requisitos: **Java 21** (no hace falta instalar Gradle, el proyecto trae `gradle
 > (por ejemplo `C:\Program Files\Eclipse Adoptium\jdk-21...`).
 
 1. Entra a la carpeta `backend`.
-2. Copia `.env.example` como `.env` y llena los valores:
+2. Copia `.env.ejemplo` como `.env` y llena los valores:
    - `ADMIN_PASSWORD`: contraseña del usuario administrador (`admin@chatarreria.local`).
    - `METALS_API_KEY`: clave gratis de [API Ninjas](https://api-ninjas.com). Sin ella la app funciona, pero con precios manuales.
 3. El archivo `.env` **no se sube a Git** (está en `.gitignore`).
@@ -49,15 +50,39 @@ Queda en `http://localhost:8080`. Los datos se guardan en archivos de texto en `
 
 ## 5. Probar
 
-- Salud del sistema: abre `http://localhost:8080/health` → `{"status":"UP","almacenamiento":"UP","preciosExternos":"API"}`.
+- Salud del sistema: abre `http://localhost:8080/health` → `{"status":"UP","almacenamiento":"UP","preciosExternos":"API"}` (o `CACHE` / `MANUAL` si no hay clave de API).
 - Ver precios: `http://localhost:8080/api/materiales`.
-- Cotizar desde la terminal:
+- Cotización pública (estimación sin sesión) e inicio de sesión de personal desde la terminal:
   ```bash
-  # 1. registrarse
-  curl -d "nombre=Ana&email=ana@mail.com&password=123456" http://localhost:8080/api/auth/registro
-  # 2. iniciar sesión (devuelve un token)
-  curl -d "email=ana@mail.com&password=123456" http://localhost:8080/api/auth/login
-  # 3. cotizar 25 kg de cobre
-  curl -H "Authorization: Bearer <token>" -d "materialId=1&kilos=25" http://localhost:8080/api/cotizaciones
+  # 1. estimar 25 kg de cobre (público, no requiere token)
+  curl -d "cantidadRenglones=1&materialId_0=1&kilos_0=25" http://localhost:8080/api/cotizaciones
+  # 2. iniciar sesión como administrador (devuelve un token)
+  curl -d "email=admin@chatarreria.local&password=tu_clave" http://localhost:8080/api/auth/login
+  # 3. registrar una operación de compra (requiere token de ADMIN o VENDEDOR)
+  curl -H "Authorization: Bearer <token>" -d "tipo=COMPRA&cantidadRenglones=1&materialId_0=1&kilos_0=25" http://localhost:8080/api/operaciones
   ```
 - Pruebas automáticas: `cd backend && ./gradlew test`.
+
+## 6. Cómo probar y ejecutar con Docker
+
+1. Crea `backend/.env` a partir de `backend/.env.ejemplo`:
+   ```bash
+   cp backend/.env.ejemplo backend/.env
+   ```
+   En Windows PowerShell:
+   ```powershell
+   Copy-Item backend\.env.ejemplo backend\.env
+   ```
+2. Ejecuta las pruebas unitarias y de integración del backend:
+   ```bash
+   cd backend && ./gradlew test
+   ```
+3. Ejecución local sin Docker:
+   ```bash
+   cd backend && ./gradlew run
+   ```
+   Luego abre `index.html` con Live Server (`http://127.0.0.1:5500`).
+4. Ejecución completa con Docker (backend en `http://localhost:8080` y frontend en `http://localhost:8081`):
+   ```bash
+   docker compose up --build
+   ```
