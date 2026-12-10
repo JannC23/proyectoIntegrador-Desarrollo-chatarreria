@@ -1,11 +1,15 @@
 /**
  * Persona registrada. La contraseña se guarda cifrada (hash + sal), nunca en texto plano.
- * rol es "ADMIN" o "CLIENTE".
+ * rol es "ADMIN", "VENDEDOR" o un rol legado "CLIENTE".
  */
 record Usuario(int id, String nombre, String email, String hash, String sal, String rol) {
 
     boolean esAdmin() {
         return "ADMIN".equals(rol);
+    }
+
+    boolean esPersonal() {
+        return esAdmin() || "VENDEDOR".equals(rol);
     }
 
     /** Convierte una línea del archivo usuarios.txt en un Usuario. */

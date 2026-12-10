@@ -28,7 +28,11 @@ final class UsuarioService {
         this.almacen = almacen;
     }
 
-    Usuario registrar(String nombre, String email, String password) {
+    Usuario crearVendedor(String nombre, String email, String password) {
+        return crearUsuario(nombre, email, password, "VENDEDOR");
+    }
+
+    private Usuario crearUsuario(String nombre, String email, String password, String rol) {
         nombre = limpiar(nombre);
         email = limpiar(email).toLowerCase();
         if (nombre.isEmpty()) {
@@ -44,8 +48,8 @@ final class UsuarioService {
             throw ErrorNegocio.repetido("Ya existe una cuenta con ese correo");
         }
         String sal = nuevaSal();
-        Usuario usuario = almacen.agregarUsuario(nombre, email, cifrar(password, sal), sal, "CLIENTE");
-        log.info("Usuario registrado con id=" + usuario.id()); // sin correo ni contraseña en el log
+        Usuario usuario = almacen.agregarUsuario(nombre, email, cifrar(password, sal), sal, rol);
+        log.info("Usuario creado con id=" + usuario.id() + " y rol " + rol); // sin correo ni contraseña
         return usuario;
     }
 
@@ -68,6 +72,9 @@ final class UsuarioService {
         if (usuario.isEmpty() || password == null || !coincide(password, usuario.get())) {
             log.warning("Intento de inicio de sesión fallido");
             throw ErrorNegocio.noAutenticado("Correo o contraseña incorrectos");
+        }
+        if (!usuario.get().esPersonal()) {
+            throw ErrorNegocio.sinPermiso("El acceso al negocio es exclusivo del personal");
         }
         String token = UUID.randomUUID().toString();
         sesiones.put(token, usuario.get().id());
@@ -95,6 +102,18 @@ final class UsuarioService {
             throw ErrorNegocio.sinPermiso("Solo el administrador puede hacer esto");
         }
         return usuario;
+    }
+
+    Usuario exigirPersonal(String encabezado) {
+        Usuario usuario = usuarioDesdeToken(encabezado);
+        if (!usuario.esPersonal()) {
+            throw ErrorNegocio.sinPermiso("Solo el personal puede hacer esto");
+        }
+        return usuario;
+    }
+
+    java.util.List<Usuario> listarVendedores() {
+        return almacen.usuarios().stream().filter(u -> "VENDEDOR".equals(u.rol())).toList();
     }
 
     // ---------- Cifrado de contraseñas (PBKDF2, viene incluido en Java) ----------

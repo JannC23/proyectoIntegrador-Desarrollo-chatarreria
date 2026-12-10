@@ -23,6 +23,7 @@ final class Almacen {
     private final List<Usuario> usuarios;
     private final List<Material> materiales;
     private final List<Cotizacion> cotizaciones;
+    private final List<Operacion> operaciones;
     private final List<PrecioInternacional> precios;
 
     Almacen(Path carpeta) {
@@ -35,6 +36,7 @@ final class Almacen {
         usuarios = leer("usuarios.txt", Usuario::desdeLinea);
         materiales = leer("materiales.txt", Material::desdeLinea);
         cotizaciones = leer("cotizaciones.txt", Cotizacion::desdeLinea);
+        operaciones = leer("operaciones.txt", Operacion::desdeLinea);
         precios = leer("precios.txt", PrecioInternacional::desdeLinea);
     }
 
@@ -46,7 +48,8 @@ final class Almacen {
     // ---------- Usuarios ----------
 
     synchronized Usuario agregarUsuario(String nombre, String email, String hash, String sal, String rol) {
-        Usuario usuario = new Usuario(usuarios.size() + 1, nombre, email, hash, sal, rol);
+        int id = usuarios.stream().mapToInt(Usuario::id).max().orElse(0) + 1;
+        Usuario usuario = new Usuario(id, nombre, email, hash, sal, rol);
         usuarios.add(usuario);
         escribir("usuarios.txt", usuarios, Usuario::aLinea);
         return usuario;
@@ -64,12 +67,16 @@ final class Almacen {
         return usuarios.size();
     }
 
+    synchronized List<Usuario> usuarios() {
+        return List.copyOf(usuarios);
+    }
+
     // ---------- Materiales ----------
 
     synchronized Material agregarMaterial(String nombre, String categoria, String referencia,
                                           int porcentajePago, long precioManualKg, LocalDateTime fecha) {
         Material material = new Material(materiales.size() + 1, nombre, categoria, referencia,
-                porcentajePago, precioManualKg, fecha);
+                porcentajePago, precioManualKg, null, fecha);
         materiales.add(material);
         escribir("materiales.txt", materiales, Material::aLinea);
         return material;
@@ -101,6 +108,21 @@ final class Almacen {
 
     synchronized List<Cotizacion> cotizaciones() {
         return List.copyOf(cotizaciones);
+    }
+
+    // ---------- Operaciones de compra y venta ----------
+
+    synchronized Operacion agregarOperacion(int usuarioId, String tipo, long totalCop,
+                                            List<OperacionDetalle> renglones, LocalDateTime fecha) {
+        int id = operaciones.stream().mapToInt(Operacion::id).max().orElse(0) + 1;
+        Operacion operacion = new Operacion(id, usuarioId, tipo, fecha, totalCop, List.copyOf(renglones));
+        operaciones.add(operacion);
+        escribir("operaciones.txt", operaciones, Operacion::aLinea);
+        return operacion;
+    }
+
+    synchronized List<Operacion> operaciones() {
+        return List.copyOf(operaciones);
     }
 
     // ---------- Precios internacionales (caché de la API externa) ----------
