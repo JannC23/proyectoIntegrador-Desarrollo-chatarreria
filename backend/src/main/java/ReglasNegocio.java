@@ -11,6 +11,8 @@ final class ReglasNegocio {
     static final double KILOS_MAX = 1000;
     static final int PORCENTAJE_MIN = 10;
     static final int PORCENTAJE_MAX = 90;
+    static final long PRECIO_VENTA_MIN = 1;
+    static final long PRECIO_VENTA_MAX = 100_000;
 
     private ReglasNegocio() {
     }
@@ -34,6 +36,12 @@ final class ReglasNegocio {
     static void validarPorcentaje(Integer porcentaje) {
         if (porcentaje == null || porcentaje < PORCENTAJE_MIN || porcentaje > PORCENTAJE_MAX) {
             throw ErrorNegocio.datoInvalido("El porcentaje de pago debe estar entre 10 y 90");
+        }
+    }
+
+    static void validarPrecioVenta(Long precioKg) {
+        if (precioKg == null || precioKg < PRECIO_VENTA_MIN || precioKg > PRECIO_VENTA_MAX) {
+            throw ErrorNegocio.datoInvalido("El precio de venta por kg debe estar entre 1 y 100000 COP");
         }
     }
 

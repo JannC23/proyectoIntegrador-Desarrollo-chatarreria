@@ -85,15 +85,14 @@ public class ChatarreriaHttpServer {
             Integer id = entero(ruta.substring("/api/materiales/".length()), "El id del material no es válido");
             var editado = chatarreria.editarMaterial(id,
                     entero(datos.get("porcentajePago"), "El porcentaje de pago debe ser un número entero"),
-                    enteroLargo(datos.get("precioManualKg"), "El precio manual por kg debe ser un número entero"));
+                    enteroLargo(datos.get("precioManualKg"), "El precio manual por kg debe ser un número entero"),
+                    enteroLargo(datos.get("precioVentaKg"), "El precio de venta por kg debe ser un número entero"));
             return new Respuesta(200, materialJson(editado));
         }
         return switch (metodo + " " + ruta) {
             case "GET /health" -> salud();
-            case "POST /api/auth/registro" -> {
-                Usuario u = usuarios.registrar(datos.get("nombre"), datos.get("email"), datos.get("password"));
-                yield new Respuesta(201, Json.objeto("id", u.id(), "nombre", u.nombre(), "email", u.email(), "rol", u.rol()));
-            }
+            case "POST /api/auth/registro" -> throw ErrorNegocio.sinPermiso(
+                    "El registro público está deshabilitado; solicita una cuenta al administrador");
             case "POST /api/auth/login" -> {
                 UsuarioService.Sesion s = usuarios.login(datos.get("email"), datos.get("password"));
                 yield new Respuesta(200, Json.objeto("token", s.token(), "nombre", s.usuario().nombre(), "rol", s.usuario().rol()));
@@ -101,16 +100,31 @@ public class ChatarreriaHttpServer {
             case "GET /api/materiales" -> new Respuesta(200,
                     Json.lista(chatarreria.listarMateriales().stream().map(this::materialJson).toList()));
             case "POST /api/cotizaciones" -> {
-                Usuario u = usuarios.usuarioDesdeToken(token);
-                var cotizacion = chatarreria.cotizar(u,
-                        entero(datos.get("materialId"), "Debes elegir un material"),
-                        decimal(datos.get("kilos"), "Los kilos deben ser un número"));
-                yield new Respuesta(201, cotizacionJson(cotizacion));
+                ChatarreriaService.Estimacion estimacion = chatarreria.estimar(renglones(datos));
+                yield new Respuesta(200, estimacionJson(estimacion));
             }
             case "GET /api/cotizaciones" -> {
                 Usuario u = usuarios.usuarioDesdeToken(token);
                 yield new Respuesta(200,
                         Json.lista(chatarreria.listarCotizaciones(u).stream().map(this::cotizacionJson).toList()));
+            }
+            case "POST /api/operaciones" -> {
+                Usuario u = usuarios.exigirPersonal(token);
+                Operacion operacion = chatarreria.crearOperacion(u, datos.get("tipo"), renglones(datos));
+                yield new Respuesta(201, operacionJson(operacion));
+            }
+            case "GET /api/admin/vendedores" -> {
+                usuarios.exigirAdmin(token);
+                yield new Respuesta(200, Json.lista(usuarios.listarVendedores().stream().map(this::usuarioJson).toList()));
+            }
+            case "POST /api/admin/vendedores" -> {
+                usuarios.exigirAdmin(token);
+                Usuario vendedor = usuarios.crearVendedor(datos.get("nombre"), datos.get("email"), datos.get("password"));
+                yield new Respuesta(201, usuarioJson(vendedor));
+            }
+            case "GET /api/admin/operaciones" -> {
+                usuarios.exigirAdmin(token);
+                yield new Respuesta(200, Json.lista(chatarreria.listarOperaciones().stream().map(this::operacionJson).toList()));
             }
             case "GET /api/admin/metricas" -> {
                 usuarios.exigirAdmin(token); // R4
@@ -144,6 +158,7 @@ public class ChatarreriaHttpServer {
                 "referencia", m.tieneReferencia() ? m.referencia() : null,
                 "porcentajePago", m.tieneReferencia() ? m.porcentajePago() : null,
                 "precioManualKg", m.precioManualKg(),
+                "precioVentaKg", m.precioVentaKg(),
                 "precioInternacionalKg", mp.precioInternacionalKg(),
                 "precioKg", mp.precioKg(),
                 "fuentePrecio", mp.fuentePrecio(),
@@ -166,11 +181,80 @@ public class ChatarreriaHttpServer {
         List<String> porMaterial = m.kilosPorMaterial().entrySet().stream()
                 .map(e -> Json.objeto("material", e.getKey(), "kilos", e.getValue()))
                 .toList();
+        ChatarreriaService.ResumenOperaciones resumen = chatarreria.resumenOperaciones();
         return Json.objeto(
                 "totalUsuarios", m.totalUsuarios(),
                 "totalCotizaciones", m.totalCotizaciones(),
                 "kilosCotizados", m.kilosCotizados(),
-                "kilosPorMaterial", new Json.Crudo(Json.lista(porMaterial)));
+                "kilosPorMaterial", new Json.Crudo(Json.lista(porMaterial)),
+                "totalOperaciones", resumen.totalOperaciones(),
+                "totalComprasCop", resumen.totalComprasCop(),
+                "totalVentasCop", resumen.totalVentasCop(),
+                "kilosOperados", resumen.kilosOperados());
+    }
+
+    private String estimacionJson(ChatarreriaService.Estimacion estimacion) {
+        List<String> renglones = estimacion.renglones().stream().map(r -> Json.objeto(
+                "materialId", r.material().material().id(),
+                "material", r.material().material().nombre(),
+                "kilos", r.kilos(),
+                "precioKg", r.material().precioKg(),
+                "totalCop", r.totalCop())).toList();
+        List<Object> campos = new java.util.ArrayList<>(List.of(
+                "estimacion", true, "renglones", new Json.Crudo(Json.lista(renglones)),
+                "totalCop", estimacion.totalCop()));
+        if (estimacion.renglones().size() == 1) {
+            ChatarreriaService.CotizacionEstimada primera = estimacion.renglones().get(0);
+            campos.add("material");
+            campos.add(primera.material().material().nombre());
+            campos.add("kilos");
+            campos.add(primera.kilos());
+            campos.add("precioKg");
+            campos.add(primera.material().precioKg());
+        }
+        return Json.objeto(campos.toArray());
+    }
+
+    private String operacionJson(Operacion operacion) {
+        List<String> renglones = operacion.renglones().stream().map(r -> Json.objeto(
+                "materialId", r.materialId(),
+                "material", almacen.buscarMaterial(r.materialId()).map(Material::nombre).orElse(""),
+                "kilos", r.kilos(),
+                "precioKg", r.precioKg(),
+                "totalCop", r.totalCop())).toList();
+        String usuario = almacen.buscarUsuario(operacion.usuarioId()).map(Usuario::nombre).orElse("");
+        return Json.objeto(
+                "id", operacion.id(),
+                "tipo", operacion.tipo(),
+                "fecha", operacion.fecha(),
+                "registradoPor", usuario,
+                "renglones", new Json.Crudo(Json.lista(renglones)),
+                "totalCop", operacion.totalCop());
+    }
+
+    private String usuarioJson(Usuario usuario) {
+        return Json.objeto("id", usuario.id(), "nombre", usuario.nombre(),
+                "email", usuario.email(), "rol", usuario.rol());
+    }
+
+    private static List<ChatarreriaService.RenglonSolicitud> renglones(Map<String, String> datos) {
+        String cantidadValor = datos.get("cantidadRenglones");
+        if (cantidadValor == null) {
+            return List.of(new ChatarreriaService.RenglonSolicitud(
+                    entero(datos.get("materialId"), "Debes elegir un material"),
+                    decimal(datos.get("kilos"), "Los kilos deben ser un número")));
+        }
+        Integer cantidad = entero(cantidadValor, "La cantidad de renglones no es válida");
+        if (cantidad == null || cantidad < 1) {
+            throw ErrorNegocio.datoInvalido("Agrega al menos un material");
+        }
+        List<ChatarreriaService.RenglonSolicitud> renglones = new java.util.ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            renglones.add(new ChatarreriaService.RenglonSolicitud(
+                    entero(datos.get("materialId_" + i), "Debes elegir un material para cada renglón"),
+                    decimal(datos.get("kilos_" + i), "Los kilos deben ser un número")));
+        }
+        return List.copyOf(renglones);
     }
 
     // ---------- Utilidades HTTP ----------
