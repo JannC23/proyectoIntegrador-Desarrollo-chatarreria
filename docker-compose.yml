@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env
+    environment:
+      FRONTEND_ORIGIN: http://127.0.0.1:5500,http://localhost:5500,http://localhost:8081,http://127.0.0.1:8081
+    volumes:
+      - chatarreria_data:/app/data
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+      - ./admin.html:/usr/share/nginx/html/admin.html:ro
+      - ./avances.html:/usr/share/nginx/html/avances.html:ro
+      - ./contacto.html:/usr/share/nginx/html/contacto.html:ro
+      - ./login.html:/usr/share/nginx/html/login.html:ro
+      - ./mis-cotizaciones.html:/usr/share/nginx/html/mis-cotizaciones.html:ro
+      - ./nosotros.html:/usr/share/nginx/html/nosotros.html:ro
+      - ./objetivos.html:/usr/share/nginx/html/objetivos.html:ro
+      - ./precios.html:/usr/share/nginx/html/precios.html:ro
+      - ./registro.html:/usr/share/nginx/html/registro.html:ro
+      - ./robots.txt:/usr/share/nginx/html/robots.txt:ro
+      - ./sitemap.xml:/usr/share/nginx/html/sitemap.xml:ro
+      - ./css:/usr/share/nginx/html/css:ro
+      - ./js:/usr/share/nginx/html/js:ro
+      - ./img:/usr/share/nginx/html/img:ro
+
+volumes:
+  chatarreria_data:
