@@ -57,6 +57,14 @@ a { text-underline-offset:3px; }
 .titulo-form { color:var(--verde-oscuro); }
 .form-control { border-radius:12px; padding:.7rem .9rem; border-color:#cfe0d4; }
 .form-control:focus { border-color:var(--verde); box-shadow:0 0 0 .2rem #2f88553b; }
+.renglon-cotizacion,.renglon-operacion { background:#fff; }
+@media print {
+  body.imprimir-comprobante * { visibility:hidden; }
+  body.imprimir-comprobante #comprobante,
+  body.imprimir-comprobante #comprobante * { visibility:visible; }
+  body.imprimir-comprobante #comprobante { position:absolute; inset:0; width:100%; border:0; box-shadow:none; }
+  body.imprimir-comprobante .no-imprimir { display:none!important; }
+}
 .contador-mensaje { margin-top:.3rem; font-size:.82rem; color:var(--muted); text-align:right; }
 .info-contacto { list-style:none; padding:0; margin:0 0 1rem; }
 .info-contacto li { display:flex; gap:1rem; align-items:flex-start; padding:1rem 0; border-bottom:1px solid #e3ede6; }

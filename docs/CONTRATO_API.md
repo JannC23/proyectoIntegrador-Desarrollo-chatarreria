@@ -80,16 +80,11 @@ En el repo solo va `backend/.env.example` con valores de ejemplo. El `.env` real
 ## 5. Datos (tipos de información relacionados)
 
 ```
-Usuario (id, nombre, email, hash, sal, rol: ADMIN | CLIENTE)          → data/usuarios.txt
-   │ 1
-   │ hace
-   │ N
-Cotizacion (id, usuarioId, materialId, kilos, precioKg, totalCop, fecha) → data/cotizaciones.txt
-   │ N
-   │ es de
-   │ 1
+Usuario (id, nombre, email, hash, sal, rol: ADMIN | VENDEDOR | CLIENTE legado) → data/usuarios.txt
 Material (id, nombre, categoria, referencia: COBRE | ALUMINIO | vacío,
-          porcentajePago, precioManualKg, actualizado)                 → data/materiales.txt
+          porcentajePago, precioManualKg, actualizado, precioVentaKg opcional) → data/materiales.txt
+Cotizacion (formato histórico, solo lectura)                             → data/cotizaciones.txt
+Operacion (id, usuarioId, tipo, fecha, totalCop, renglones con precio histórico) → data/operaciones.txt
 
 PrecioInternacional (referencia, precioKgCop, actualizado, fuente)     → data/precios.txt (caché de la API)
 ```
@@ -112,11 +107,13 @@ Materiales iniciales (precios **de referencia**; el admin los ajusta):
 | Regla | Válido | Rechazado | Caso límite |
 |---|---|---|---|
 | **R1.** Precio manual por kg entre 1 y 100.000 COP | 4.500 | 0, -10, 150.000 | 1 y 100.000 se aceptan |
-| **R2.** Kilos de una cotización entre 0,1 y 1.000 | 25 | 0, -5, 1.500, "abc" | 0,1 y 1.000 se aceptan; 1.000,1 se rechaza |
+| **R2.** Kilos por renglón entre 0,1 y 1.000 | 25 | 0, -5, 1.500, "abc" | 0,1 y 1.000 se aceptan; 1.000,1 se rechaza |
 | **R3.** Porcentaje de pago entre 10 % y 90 % (materiales con referencia) | 60 | 5, 95 | 10 y 90 se aceptan |
-| **R4.** Solo un ADMIN edita materiales y ve las métricas | admin edita | cliente intenta editar → 403 | — |
+| **R4.** Solo ADMIN gestiona precios, vendedores y métricas | admin | VENDEDOR intenta administrar → 403 | — |
+| **R5.** Precio de venta por kg entre 1 y 100.000 COP, configurado por ADMIN | precio configurado | venta sin tarifa → 400 | no se asigna tarifa inicial |
+| **R6.** Solo ADMIN y VENDEDOR registran operaciones | personal autorizado | visitante o CLIENTE → 401/403 | el backend valida el rol |
 
-Además se validan los datos del registro: nombre obligatorio, correo con formato válido y no repetido, y contraseña de mínimo 6 caracteres.
+El registro público de cuentas está deshabilitado. Al crear un vendedor, ADMIN proporciona nombre, correo válido y no repetido, y contraseña de mínimo 6 caracteres.
 
 ## 7. Cómo se envían los datos
 
@@ -133,7 +130,7 @@ Las **respuestas** sí son siempre JSON.
 
 ## 8. Autenticación (sencilla)
 
-1. `POST /api/auth/login` devuelve un `token`.
+1. `POST /api/auth/login` permite entrar al personal ADMIN o VENDEDOR y devuelve un `token`. Las cuentas CLIENTE antiguas no acceden al negocio.
 2. El frontend lo guarda en `localStorage`.
 3. En las peticiones que lo piden se envía el encabezado:
    `Authorization: Bearer <token>`
@@ -146,12 +143,16 @@ Montos en COP como número entero.
 | Método | Ruta | Auth | Datos que se envían | Respuesta |
 |---|---|---|---|---|
 | GET | `/health` | No | — | `200` `{"status":"UP","almacenamiento":"UP","preciosExternos":"API"}` (`preciosExternos`: `API`, `CACHE` o `MANUAL`). Si no se puede guardar en `data/`, responde `503` con `"status":"DOWN"`. |
-| POST | `/api/auth/registro` | No | `nombre`, `email`, `password` | `201` `{"id":2,"nombre":"Ana","email":"ana@mail.com","rol":"CLIENTE"}` |
-| POST | `/api/auth/login` | No | `email`, `password` | `200` `{"token":"a1b2...","nombre":"Ana","rol":"CLIENTE"}` |
+| POST | `/api/auth/registro` | No | — | `403`; el registro público está deshabilitado. |
+| POST | `/api/auth/login` | No | `email`, `password` | `200` `{"token":"a1b2...","nombre":"Ana","rol":"ADMIN"}` o `VENDEDOR`; CLIENTE no puede acceder al negocio. |
 | GET | `/api/materiales` | No | — | `200` lista de materiales (ver abajo) |
-| PUT | `/api/materiales/{id}` | ADMIN | `precioManualKg` y, si el material tiene referencia, `porcentajePago` | `200` el material editado |
-| POST | `/api/cotizaciones` | Sí | `materialId`, `kilos` (acepta `0.5` o `0,5`) | `201` la cotización (ver abajo) |
-| GET | `/api/cotizaciones` | Sí | — | `200` lista: el ADMIN ve todas y el CLIENTE solo las suyas, las más recientes primero |
+| PUT | `/api/materiales/{id}` | ADMIN | `precioManualKg`, `porcentajePago` si aplica y `precioVentaKg` opcional | `200` el material editado. Precio de venta independiente; un valor vacío conserva la tarifa actual. |
+| POST | `/api/cotizaciones` | No | `cantidadRenglones`, `materialId_0`, `kilos_0`, etc. (kilos acepta punto o coma decimal); también acepta el formato legado `materialId`, `kilos` | `200` estimación multi-material; no se guarda. |
+| GET | `/api/cotizaciones` | Sesión | — | `200` cotizaciones históricas; ADMIN ve todas y los demás usuarios autenticados solo las propias. No se crean cotizaciones nuevas. |
+| POST | `/api/operaciones` | ADMIN o VENDEDOR | `tipo` (`COMPRA`/`VENTA`), `cantidadRenglones`, `materialId_0`, `kilos_0`, etc. | `201` operación persistida y comprobante imprimible. |
+| GET | `/api/admin/vendedores` | ADMIN | — | `200` lista de cuentas VENDEDOR |
+| POST | `/api/admin/vendedores` | ADMIN | `nombre`, `email`, `password` | `201` cuenta individual con rol `VENDEDOR` |
+| GET | `/api/admin/operaciones` | ADMIN | — | `200` historial completo, más recientes primero |
 | GET | `/api/admin/metricas` | ADMIN | — | `200` métricas (ver abajo) |
 
 ### Material **con** referencia
@@ -163,6 +164,7 @@ Montos en COP como número entero.
   "referencia": "COBRE",
   "porcentajePago": 60,
   "precioManualKg": 25000,
+  "precioVentaKg": null,
   "precioInternacionalKg": 42713,
   "precioKg": 25628,
   "fuentePrecio": "API",
@@ -179,26 +181,30 @@ Montos en COP como número entero.
   "referencia": null,
   "porcentajePago": null,
   "precioManualKg": 900,
+  "precioVentaKg": null,
   "precioInternacionalKg": null,
   "precioKg": 900,
   "fuentePrecio": "MANUAL",
   "actualizado": "2026-12-08T16:55:27"
 }
 ```
-`precioKg` es **siempre** el precio que paga la chatarrería. Es el que se muestra y el que se usa para cotizar.
+`precioKg` es el precio de compra, mostrado en el sitio público y usado para estimar y registrar compras. `precioVentaKg` es una tarifa independiente configurada por ADMIN; `null` significa que no se permite vender ese material.
 
-### Cotización
+### Estimación pública
 ```json
 {
-  "id": 7,
-  "usuario": "Ana",
-  "material": "Cobre",
-  "kilos": 25.0,
-  "precioKg": 25628,
-  "totalCop": 640700,
-  "fecha": "2026-12-08T16:55:27"
+  "estimacion": true,
+  "renglones": [
+    {"materialId": 1, "material": "Cobre", "kilos": 25.0, "precioKg": 25628, "totalCop": 640700}
+  ],
+  "totalCop": 640700
 }
 ```
+Cada renglón valida `0,1–1000 kg`; el total es la suma de subtotales redondeados al peso. La estimación no escribe en `cotizaciones.txt`.
+
+### Operación y comprobante
+`POST /api/operaciones` guarda los renglones con id de material, kilos, precio unitario aplicado y subtotal, además del tipo, fecha, usuario y total. Compra usa el precio vigente de compra; venta requiere `precioVentaKg` configurado. Los datos se escriben en `data/operaciones.txt` y sobreviven al reinicio.
+La respuesta contiene `id`, `tipo`, `fecha`, `registradoPor`, `renglones` (material, kilos, `precioKg`, `totalCop`) y `totalCop`. No incluye impuestos, inventario ni medios de pago.
 
 ### Métricas (panel admin)
 ```json
@@ -209,7 +215,11 @@ Montos en COP como número entero.
   "kilosPorMaterial": [
     {"material": "Aluminio", "kilos": 820.5},
     {"material": "Cobre", "kilos": 300.0}
-  ]
+  ],
+  "totalOperaciones": 8,
+  "totalComprasCop": 1250000,
+  "totalVentasCop": 1680000,
+  "kilosOperados": 84.5
 }
 ```
 
@@ -222,9 +232,9 @@ Siempre con el mismo formato:
 
 | Código | Cuándo |
 |---|---|
-| 400 | Dato inválido (falla R1, R2, R3 o una validación) |
+| 400 | Dato inválido (falla R1, R2, R3, R5 o una validación) |
 | 401 | Falta el token o es inválido, o el login es incorrecto |
-| 403 | Usuario sin permiso (falla R4) |
+| 403 | Usuario sin permiso (falla R4, R6, o registro público deshabilitado) |
 | 404 | No existe el material o la ruta |
 | 409 | Ya existe una cuenta con ese correo |
 | 500 | Error inesperado (queda en el log del backend) |
