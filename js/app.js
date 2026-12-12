@@ -726,6 +726,14 @@
   }
 
   async function iniciarAvisosPrecios() {
+    let registroSW = null;
+    if ("serviceWorker" in navigator) {
+      try {
+        registroSW = await navigator.serviceWorker.register("sw.js");
+      } catch (error) {
+        console.warn("Service Worker no disponible en este entorno:", error);
+      }
+    }
     if (!("Notification" in window)) return;
     try {
       if (Notification.permission === "default") await Notification.requestPermission();
@@ -736,7 +744,18 @@
         const anterior = JSON.parse(localStorage.getItem("fechasMateriales") || "null");
         if (anterior) {
           lista.filter((m) => anterior[m.id] && anterior[m.id] !== m.actualizado)
-            .forEach((m) => new Notification(`${m.nombre} ahora a ${formatoCOP.format(m.precioKg)}/kg`));
+            .forEach((m) => {
+              const titulo = `${m.nombre} ahora a ${formatoCOP.format(m.precioKg)}/kg`;
+              if (registroSW && typeof registroSW.showNotification === "function") {
+                registroSW.showNotification(titulo, {
+                  body: "Tarifa actualizada en Chatarrería",
+                  icon: "img/logo-chatarreria.png",
+                  tag: `precio-${m.id}`
+                });
+              } else {
+                new Notification(titulo);
+              }
+            });
         }
         localStorage.setItem("fechasMateriales", JSON.stringify(actualizaciones));
       };

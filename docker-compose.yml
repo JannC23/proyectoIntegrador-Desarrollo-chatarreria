@@ -30,6 +30,7 @@ services:
       - ./registro.html:/usr/share/nginx/html/registro.html:ro
       - ./robots.txt:/usr/share/nginx/html/robots.txt:ro
       - ./sitemap.xml:/usr/share/nginx/html/sitemap.xml:ro
+      - ./sw.js:/usr/share/nginx/html/sw.js:ro
       - ./css:/usr/share/nginx/html/css:ro
       - ./js:/usr/share/nginx/html/js:ro
       - ./img:/usr/share/nginx/html/img:ro
