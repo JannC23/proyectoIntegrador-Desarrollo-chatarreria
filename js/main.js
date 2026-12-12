@@ -83,4 +83,164 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".anio-actual").forEach((el) => {
     el.textContent = new Date().getFullYear();
   });
+
+  iniciarWidgetAccesibilidad();
 });
+
+function iniciarWidgetAccesibilidad() {
+  if (document.getElementById("widgetAccesibilidad")) return;
+  const CLAVE_STORAGE = "chatarreriaAccesibilidad";
+  const defecto = {
+    tamano: 100,
+    contraste: false,
+    grises: false,
+    subrayado: false,
+    legible: false
+  };
+
+  let estado = { ...defecto };
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_STORAGE) || "null");
+    if (guardado && typeof guardado === "object") {
+      estado = { ...defecto, ...guardado };
+    }
+  } catch {
+    estado = { ...defecto };
+  }
+
+  const contenedor = document.createElement("aside");
+  contenedor.id = "widgetAccesibilidad";
+  contenedor.className = "widget-accesibilidad";
+  contenedor.setAttribute("aria-label", "Herramientas de accesibilidad");
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.id = "botonAccesibilidad";
+  boton.className = "acc-boton-flotante";
+  boton.setAttribute("aria-label", "Abrir opciones de accesibilidad");
+  boton.setAttribute("aria-expanded", "false");
+  boton.setAttribute("aria-controls", "panelAccesibilidad");
+  boton.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="12" cy="4.5" r="2.2"></circle>
+    <path d="M4.5 8.5h15a1 1 0 0 1 0 2h-4.7v3.2l2.1 6.1a1 1 0 0 1-1.9.65L12.8 14.8h-1.6L9 20.45a1 1 0 0 1-1.9-.65l2.1-6.1V10.5H4.5a1 1 0 0 1 0-2z"></path>
+  </svg>`;
+
+  const panel = document.createElement("div");
+  panel.id = "panelAccesibilidad";
+  panel.className = "acc-panel d-none";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", "Preferencias de accesibilidad");
+
+  const titulo = document.createElement("h2");
+  titulo.className = "acc-panel-titulo";
+  titulo.textContent = "Accesibilidad";
+
+  const filaTamano = document.createElement("div");
+  filaTamano.className = "acc-fila-tamano";
+  const btnMenor = document.createElement("button");
+  btnMenor.type = "button";
+  btnMenor.className = "btn btn-outline-success btn-sm";
+  btnMenor.textContent = "A-";
+  btnMenor.setAttribute("aria-label", "Reducir tamaño de texto");
+
+  const etiquetaTamano = document.createElement("span");
+  etiquetaTamano.id = "accTamanoValor";
+  etiquetaTamano.className = "small fw-bold";
+
+  const btnMayor = document.createElement("button");
+  btnMayor.type = "button";
+  btnMayor.className = "btn btn-outline-success btn-sm";
+  btnMayor.textContent = "A+";
+  btnMayor.setAttribute("aria-label", "Aumentar tamaño de texto");
+  filaTamano.append(btnMenor, etiquetaTamano, btnMayor);
+
+  const opciones = document.createElement("div");
+  opciones.className = "acc-opciones";
+
+  const crearToggle = (clave, texto) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "acc-opcion";
+    btn.textContent = texto;
+    btn.dataset.accClave = clave;
+    btn.addEventListener("click", () => {
+      estado[clave] = !estado[clave];
+      aplicarEstado(texto + (estado[clave] ? " activado" : " desactivado"));
+    });
+    return btn;
+  };
+
+  const btnContraste = crearToggle("contraste", "Alto contraste");
+  const btnGrises = crearToggle("grises", "Escala de grises");
+  const btnSubrayado = crearToggle("subrayado", "Subrayar enlaces");
+  const btnLegible = crearToggle("legible", "Fuente legible");
+  opciones.append(btnContraste, btnGrises, btnSubrayado, btnLegible);
+
+  const btnRestablecer = document.createElement("button");
+  btnRestablecer.type = "button";
+  btnRestablecer.className = "acc-restablecer";
+  btnRestablecer.textContent = "Restablecer";
+
+  const aviso = document.createElement("p");
+  aviso.className = "visually-hidden";
+  aviso.setAttribute("role", "status");
+  aviso.setAttribute("aria-live", "polite");
+
+  panel.append(titulo, filaTamano, opciones, btnRestablecer, aviso);
+  contenedor.append(boton, panel);
+  document.body.append(contenedor);
+
+  const aplicarEstado = (mensajeAviso = "") => {
+    const tamanoSeguro = Math.min(130, Math.max(90, Number(estado.tamano) || 100));
+    estado.tamano = tamanoSeguro;
+    document.documentElement.style.fontSize = `${tamanoSeguro}%`;
+    document.documentElement.classList.toggle("acc-alto-contraste", Boolean(estado.contraste));
+    document.documentElement.classList.toggle("acc-escala-grises", Boolean(estado.grises));
+    document.documentElement.classList.toggle("acc-subrayar-enlaces", Boolean(estado.subrayado));
+    document.documentElement.classList.toggle("acc-fuente-legible", Boolean(estado.legible));
+
+    etiquetaTamano.textContent = `Texto ${tamanoSeguro}%`;
+    btnMenor.disabled = tamanoSeguro <= 90;
+    btnMayor.disabled = tamanoSeguro >= 130;
+    [btnContraste, btnGrises, btnSubrayado, btnLegible].forEach((b) => {
+      b.setAttribute("aria-pressed", String(Boolean(estado[b.dataset.accClave])));
+    });
+    if (mensajeAviso) aviso.textContent = mensajeAviso;
+    try {
+      localStorage.setItem(CLAVE_STORAGE, JSON.stringify(estado));
+    } catch {
+      // Ignorar si el almacenamiento local está bloqueado
+    }
+  };
+
+  btnMenor.addEventListener("click", () => {
+    estado.tamano = Math.max(90, estado.tamano - 10);
+    aplicarEstado(`Tamaño de texto al ${estado.tamano}%`);
+  });
+
+  btnMayor.addEventListener("click", () => {
+    estado.tamano = Math.min(130, estado.tamano + 10);
+    aplicarEstado(`Tamaño de texto al ${estado.tamano}%`);
+  });
+
+  btnRestablecer.addEventListener("click", () => {
+    estado = { ...defecto };
+    aplicarEstado("Preferencias de accesibilidad restablecidas");
+  });
+
+  const alternarPanel = (abrir) => {
+    const mostrar = typeof abrir === "boolean" ? abrir : panel.classList.contains("d-none");
+    panel.classList.toggle("d-none", !mostrar);
+    boton.setAttribute("aria-expanded", String(mostrar));
+  };
+
+  boton.addEventListener("click", () => alternarPanel());
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !panel.classList.contains("d-none")) {
+      alternarPanel(false);
+      boton.focus();
+    }
+  });
+
+  aplicarEstado();
+}
